@@ -18,8 +18,8 @@ android {
         applicationId = "com.tankobon.app"
         minSdk = 30 // All files access (MANAGE_EXTERNAL_STORAGE) arrived in Android 11.
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.0.4"
+        versionCode = 6
+        versionName = "1.0.5"
         buildConfigField("String", "NEXT_UP_URL", "\"${nextUp.getProperty("url", "")}\"")
     }
 
