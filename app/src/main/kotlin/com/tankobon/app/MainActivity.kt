@@ -89,6 +89,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         progress = Progress(applicationContext)
+        Ui.init(this)
         intent?.getStringExtra("key")?.trim()?.takeIf { it.isNotEmpty() }?.let { prefs.edit().putString("key", it).apply() }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         big = FrameLayout(this)
@@ -196,7 +197,8 @@ class MainActivity : Activity() {
     private fun renderControls() {
         val t = turned ?: return
         val panel = when {
-            !Environment.isExternalStorageManager() -> panel(Ui.band(cctx, "Tankobon", "Waiting for file access"))
+            !Environment.isExternalStorageManager() -> panel(Ui.band(cctx, "Tankobon"), Ui.gap(cctx, 12),
+                Ui.state(cctx, Ui.Critter.SLEEPY, "Waiting for file access", "Allow it on the big screen.", sizeDp = 96))
             settings -> settingsControls()
             mode == Mode.READER -> readerControls()
             else -> shelfControls()
@@ -213,15 +215,16 @@ class MainActivity : Activity() {
             // fills the whole screen instead.
             views.forEach { addView(it, it.layoutParams as? LinearLayout.LayoutParams ?: Ui.lp()) }
         }
-        return FrameLayout(cctx).apply { background = Ui.paper(cctx); addView(col, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) }
+        return FrameLayout(cctx).apply { background = Ui.page(cctx); addView(col, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) }
     }
 
     private fun shelfControls(): View {
         val s = library.getOrNull(selected)
-            ?: return panel(Ui.band(cctx, "Bookshelf", "No manga yet"), Ui.gap(cctx, 12),
-                Ui.text(cctx, "Copy manga into a folder called Manga on the SD card: one folder per series, " +
-                    "with .cbz files or folders of pages inside.", 17f),
-                Ui.gap(cctx, 16), Ui.button(cctx, "Look again") { rescan() })
+            ?: return panel(Ui.band(cctx, "Bookshelf"), Ui.gap(cctx, 12),
+                Ui.state(cctx, Ui.Critter.EMPTY, "No manga yet",
+                    "Copy manga into a folder called Manga on the SD card: one folder per series, " +
+                        "with .cbz files or folders of pages inside.",
+                    Ui.button(cctx, "Look again", Ui.Kind.ACCENT) { rescan() }, sizeDp = 96))
         val mark = progress.of(s)
         val read = s.chapters.count { mark?.read?.contains(it.name) == true }
         val at = mark?.let { m -> s.chapters.indexOfFirst { it.name == m.chapter } }?.takeIf { it >= 0 }
@@ -231,16 +234,16 @@ class MainActivity : Activity() {
             list.addView(TextView(cctx).apply {
                 text = (if (done) "✓  " else if (i == at) "▶  " else "     ") + ch.title
                 textSize = 17f; setTextColor(if (done) Ui.SOFT else Ui.INK)
-                if (i == at) typeface = android.graphics.Typeface.DEFAULT_BOLD
+                typeface = Ui.text(cctx, "", 17f, bold = i == at).typeface
                 setPadding(Ui.dp(cctx, 10), Ui.dp(cctx, 12), Ui.dp(cctx, 10), Ui.dp(cctx, 12))
                 setOnClickListener { open(s, i, 0) }
                 setOnLongClickListener { progress.setRead(s, ch, !done); renderControls(); true }
             }, Ui.lp())
         }
         val scroll = ScrollView(cctx).apply { addView(list); background = Ui.card(cctx) }
-        val go = if (at != null) Ui.button(cctx, "Continue · ${s.chapters[at].title}, p. ${mark!!.page + 1}", Ui.Kind.ORANGE, 19f) {
+        val go = if (at != null) Ui.button(cctx, "Continue · ${s.chapters[at].title}, p. ${mark!!.page + 1}", Ui.Kind.ACCENT, 19f) {
             open(s, at, mark.page)
-        } else Ui.button(cctx, "Start reading", Ui.Kind.ORANGE, 20f) { open(s, 0, 0) }
+        } else Ui.button(cctx, "Start reading", Ui.Kind.ACCENT, 20f) { open(s, 0, 0) }
         val col = panel(
             Ui.band(cctx, s.title, "${s.chapters.size} chapter${if (s.chapters.size == 1) "" else "s"} · $read read"),
             Ui.gap(cctx, 10), go, Ui.gap(cctx, 10))
@@ -256,13 +259,13 @@ class MainActivity : Activity() {
         val b = book
         val total = b?.pages?.size ?: 0
         val ch = s.chapters[chapterIndex]
-        val counter = Ui.text(cctx, if (total > 0) "${page + 1} / $total" else "No pages", 40f, Ui.INK, bold = true).apply { gravity = Gravity.CENTER }
+        val counter = Ui.counter(cctx, if (total > 0) "${page + 1} / $total" else "No pages", 40f).apply { gravity = Gravity.CENTER }
         val seek = SeekBar(cctx).apply {
             max = (total - 1).coerceAtLeast(0); progress = page
             // Right-to-left books scrub right to left, like the pages.
             layoutDirection = if (rightToLeft) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
-            progressTintList = android.content.res.ColorStateList.valueOf(Ui.BLUE)
-            thumbTintList = android.content.res.ColorStateList.valueOf(Ui.ORANGE)
+            progressTintList = Ui.trackTint
+            thumbTintList = Ui.thumbTint
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(sb: SeekBar, p: Int, user: Boolean) { if (user) counter.text = "${p + 1} / $total" }
                 override fun onStartTrackingTouch(sb: SeekBar) {}
@@ -270,8 +273,8 @@ class MainActivity : Activity() {
             })
         }
         // Buttons point the way the page turns: in a right-to-left book, "next" is on the left.
-        val left = Ui.button(cctx, if (rightToLeft) "◀  Next" else "◀  Back", Ui.Kind.BLUE, 22f) { turn(if (rightToLeft) 1 else -1) }
-        val right = Ui.button(cctx, if (rightToLeft) "Back  ▶" else "Next  ▶", Ui.Kind.BLUE, 22f) { turn(if (rightToLeft) -1 else 1) }
+        val left = Ui.button(cctx, if (rightToLeft) "◀  Next" else "◀  Back", Ui.Kind.SOLID, 22f) { turn(if (rightToLeft) 1 else -1) }
+        val right = Ui.button(cctx, if (rightToLeft) "Back  ▶" else "Next  ▶", Ui.Kind.SOLID, 22f) { turn(if (rightToLeft) -1 else 1) }
         listOf(left, right).forEach { it.minHeight = Ui.dp(cctx, 96) }
         return panel(
             Ui.band(cctx, s.title, ch.title),
@@ -317,7 +320,7 @@ class MainActivity : Activity() {
         val c = cctx
         val list = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         fun add(v: View) { list.addView(v, Ui.lp()); list.addView(Ui.gap(c, 8)) }
-        fun heading(t: String) { list.addView(Ui.text(c, t, 14f, Ui.SOFT, bold = true).apply { setPadding(0, Ui.dp(c, 10), 0, Ui.dp(c, 4)) }, Ui.lp()) }
+        fun heading(t: String) { list.addView(Ui.label(c, t).apply { setPadding(0, Ui.dp(c, 12), 0, Ui.dp(c, 4)) }, Ui.lp()) }
 
         heading("READING")
         add(setting("Page order", if (rightToLeft) "Right → left (manga)" else "Left → right") { toggle("rtl", true); renderControls() })
@@ -331,7 +334,7 @@ class MainActivity : Activity() {
         val hasKey = prefs.getString("key", "").orEmpty().isNotBlank()
         val status = Ui.text(c, if (!hasKey) "No key set, so progress stays on the Thor." else "Last: " + prefs.getString("sent", "nothing sent yet"), 15f, Ui.SOFT)
         add(status)
-        if (hasKey) add(Ui.button(c, "Send progress now", Ui.Kind.BLUE, 16f) {
+        if (hasKey) add(Ui.button(c, "Send progress now", size = 16f) {
             status.text = "Sending…"
             val lib = library
             Thread { val r = progress.push(lib, force = true); main.post { status.text = "Last: " + prefs.getString("sent", r) } }.start()
@@ -341,7 +344,7 @@ class MainActivity : Activity() {
         add(Ui.text(c, "Saved on the Thor in Documents/Tankobon: reading-log.csv (every sitting and finished chapter) and progress.json (where each series is up to).", 15f))
         val recent = progress.recent(6)
         add(Ui.text(c, if (recent.isEmpty()) "Nothing logged yet." else recent.joinToString("\n") { pretty(it) }, 14f, Ui.INK).apply {
-            typeface = android.graphics.Typeface.MONOSPACE
+            typeface = Ui.counter(c, "", 14f).typeface
         })
 
         heading("LIBRARY")
@@ -352,7 +355,7 @@ class MainActivity : Activity() {
         val inner = (col as FrameLayout).getChildAt(0) as LinearLayout
         inner.addView(scroll, Ui.lp(h = 0, weight = 1f))
         inner.addView(Ui.gap(c, 10))
-        inner.addView(Ui.button(c, "Done", Ui.Kind.ORANGE, 18f) { settings = false; renderControls() }, Ui.lp())
+        inner.addView(Ui.button(c, "Done", Ui.Kind.ACCENT, 18f) { settings = false; renderControls() }, Ui.lp())
         return col
     }
 
@@ -408,9 +411,10 @@ class MainActivity : Activity() {
             }
             grid.addView(row, Ui.lp())
         }
-        if (library.isEmpty()) grid.addView(Ui.text(this, "Put manga in a folder called Manga on the SD card or internal storage:\n\n" +
-            "Manga/\n   Series name/\n      Chapter 1.cbz\n      Chapter 2.cbz\n\nFolders of images work too.", 18f), Ui.lp())
-        val scroll = ScrollView(this).apply { addView(grid); background = Ui.paper(this@MainActivity, margin = true) }
+        if (library.isEmpty()) grid.addView(Ui.state(this, Ui.Critter.EMPTY, "Your shelf is empty",
+            "Put manga in a folder called Manga on the SD card or internal storage:\n\n" +
+                "Manga/\n   Series name/\n      Chapter 1.cbz\n      Chapter 2.cbz\n\nFolders of images work too.", sizeDp = 160), Ui.lp())
+        val scroll = ScrollView(this).apply { addView(grid); background = Ui.page(this@MainActivity) }
         shelfScroll = scroll
         big.removeAllViews()
         big.addView(scroll, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
@@ -421,13 +425,18 @@ class MainActivity : Activity() {
     private fun card(s: Series, i: Int): View {
         val mark = progress.of(s)
         val read = s.chapters.count { mark?.read?.contains(it.name) == true }
-        val cover = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Color.parseColor("#E9EDF2")) }
+        val cover = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Ui.coverColour(s.title)) }
         val box = object : FrameLayout(this) {
             override fun onMeasure(w: Int, h: Int) {
                 val width = MeasureSpec.getSize(w)
                 super.onMeasure(w, MeasureSpec.makeMeasureSpec(width * 4 / 3, MeasureSpec.EXACTLY))
             }
-        }.apply { addView(cover, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)); clipToOutline = true }
+        }.apply {
+            addView(cover, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            // Rounded like stagfoo covers (16 on the card, 11 inside its 6dp padding); the clip follows this shape.
+            background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = Ui.dp(this@MainActivity, 11f) }
+            clipToOutline = true
+        }
         loadCover(s, cover)
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -435,7 +444,7 @@ class MainActivity : Activity() {
             background = Ui.card(this@MainActivity, i == selected)
             addView(box, Ui.lp())
             addView(Ui.text(this@MainActivity, s.title, 14f, Ui.INK, bold = true).apply { maxLines = 2; setPadding(0, pad, 0, 0) })
-            addView(Ui.text(this@MainActivity, if (read > 0) "$read / ${s.chapters.size} read" else "${s.chapters.size} ch", 12f, Ui.SOFT))
+            addView(Ui.label(this@MainActivity, if (read > 0) "$read / ${s.chapters.size} read" else "${s.chapters.size} ch"))
             setOnClickListener { if (selected == i) openSelected() else select(i) }
         }
     }
@@ -509,7 +518,7 @@ class MainActivity : Activity() {
 
     private fun showReader() {
         big.removeAllViews()
-        big.setBackgroundColor(Color.WHITE)
+        big.background = null; big.setBackgroundColor(Ui.m.bg)
         (pageView.parent as? FrameLayout)?.removeView(pageView)
         big.addView(pageView, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         big.setOnTouchListener { _, e -> taps.onTouchEvent(e) }
@@ -619,14 +628,14 @@ class MainActivity : Activity() {
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(Ui.dp(this@MainActivity, 20), Ui.dp(this@MainActivity, 40), Ui.dp(this@MainActivity, 20), 0)
-            background = Ui.paper(this@MainActivity, margin = true)
+            background = Ui.page(this@MainActivity)
             addView(Ui.band(this@MainActivity, "Tankobon", "Hold the Thor sideways, like a book"), Ui.lp())
             addView(Ui.gap(this@MainActivity, 20))
-            addView(Ui.text(this@MainActivity, "To find your manga, Tankobon needs to read the Manga folder on your storage.", 19f), Ui.lp())
-            addView(Ui.gap(this@MainActivity, 20))
-            addView(Ui.button(this@MainActivity, "Allow file access", Ui.Kind.ORANGE, 20f) {
-                startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
-            }, Ui.lp())
+            addView(Ui.state(this@MainActivity, Ui.Critter.HAPPY, "Hello!",
+                "To find your manga, Tankobon needs to read the Manga folder on your storage.",
+                Ui.button(this@MainActivity, "Allow file access", Ui.Kind.ACCENT, 20f) {
+                    startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
+                }, sizeDp = 160), Ui.lp())
         }
         big.addView(col, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         renderControls()

@@ -15,6 +15,14 @@ beside it holds the controls.
 
 Without a second screen, the controls sit under the page.
 
+## Look
+
+[stagfoo-design](https://github.com/stagfoo/stagfoo-design): bloom (pink checker, frosted glass,
+purple pills) in light mode and night (obsidian grid, lime accent) in dark mode, following the
+system setting. Everything is styled in `Ui.kt`. The critter on the empty and waiting screens is
+Tankobon's stagfoo mascot, rendered to PNGs by `node scripts/critters.mjs ../stagfoo-design`
+(needs Inkscape); re-run it if the mascot is ever pinned in the mascot maker.
+
 ## Your manga
 
 Put it in a `Manga` folder at the top of internal storage or the SD card:
