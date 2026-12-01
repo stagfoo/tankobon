@@ -20,8 +20,8 @@ Without a second screen, the controls sit under the page.
 [stagfoo-design](https://github.com/stagfoo/stagfoo-design): bloom (pink checker, frosted glass,
 purple pills) in light mode and night (obsidian grid, lime accent) in dark mode, following the
 system setting. Everything is styled in `Ui.kt`. The critter on the empty and waiting screens is
-Tankobon's stagfoo mascot, rendered to PNGs by `node scripts/critters.mjs ../stagfoo-design`
-(needs Inkscape); re-run it if the mascot is ever pinned in the mascot maker.
+Tankobon's stagfoo mascot (seed 27007, the blue box head), rendered to PNGs by
+`node scripts/critters.mjs ../stagfoo-design` (needs Inkscape).
 
 ## Your manga
 
