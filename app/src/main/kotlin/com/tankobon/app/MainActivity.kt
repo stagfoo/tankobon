@@ -198,7 +198,7 @@ class MainActivity : Activity() {
         val t = turned ?: return
         val panel = when {
             !Environment.isExternalStorageManager() -> panel(Ui.band(cctx, "Tankobon"), Ui.gap(cctx, 12),
-                Ui.state(cctx, Ui.Critter.SLEEPY, "Waiting for file access", "Allow it on the big screen.", sizeDp = 96))
+                Ui.state(cctx, CritterArt.SLEEPY, "Waiting for file access", "Allow it on the big screen.", sizeDp = 96))
             settings -> settingsControls()
             mode == Mode.READER -> readerControls()
             else -> shelfControls()
@@ -221,7 +221,7 @@ class MainActivity : Activity() {
     private fun shelfControls(): View {
         val s = library.getOrNull(selected)
             ?: return panel(Ui.band(cctx, "Bookshelf"), Ui.gap(cctx, 12),
-                Ui.state(cctx, Ui.Critter.EMPTY, "No manga yet",
+                Ui.state(cctx, CritterArt.EMPTY, "No manga yet",
                     "Copy manga into a folder called Manga on the SD card: one folder per series, " +
                         "with .cbz files or folders of pages inside.",
                     Ui.button(cctx, "Look again", Ui.Kind.ACCENT) { rescan() }, sizeDp = 96))
@@ -411,7 +411,7 @@ class MainActivity : Activity() {
             }
             grid.addView(row, Ui.lp())
         }
-        if (library.isEmpty()) grid.addView(Ui.state(this, Ui.Critter.EMPTY, "Your shelf is empty",
+        if (library.isEmpty()) grid.addView(Ui.state(this, CritterArt.EMPTY, "Your shelf is empty",
             "Put manga in a folder called Manga on the SD card or internal storage:\n\n" +
                 "Manga/\n   Series name/\n      Chapter 1.cbz\n      Chapter 2.cbz\n\nFolders of images work too.", sizeDp = 160), Ui.lp())
         val scroll = ScrollView(this).apply { addView(grid); background = Ui.page(this@MainActivity) }
@@ -631,7 +631,7 @@ class MainActivity : Activity() {
             background = Ui.page(this@MainActivity)
             addView(Ui.band(this@MainActivity, "Tankobon", "Hold the Thor sideways, like a book"), Ui.lp())
             addView(Ui.gap(this@MainActivity, 20))
-            addView(Ui.state(this@MainActivity, Ui.Critter.HAPPY, "Hello!",
+            addView(Ui.state(this@MainActivity, CritterArt.HAPPY, "Hello!",
                 "To find your manga, Tankobon needs to read the Manga folder on your storage.",
                 Ui.button(this@MainActivity, "Allow file access", Ui.Kind.ACCENT, 20f) {
                     startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))

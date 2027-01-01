@@ -3,17 +3,20 @@ package com.tankobon.app
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.animation.StateListAnimator
+import android.animation.ValueAnimator
 import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
+import android.graphics.ImageDecoder
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
@@ -224,20 +227,20 @@ object Ui {
     fun coverColour(title: String) =
         Color.HSVToColor(floatArrayOf(hueOf(title).toFloat(), if (m.checker) 0.35f else 0.55f, if (m.checker) 0.98f else 0.45f))
 
-    // ---- the critter (Tankobon's mascot, rendered from stagfoo-design by scripts/critters.mjs) ----
+    // ---- the critter (Tankobon's mascot in 3D, rendered from stagfoo-design by scripts/critters.mjs) ----
 
-    enum class Critter(val res: Int) {
-        IDLE(R.drawable.critter_idle), EMPTY(R.drawable.critter_empty), OFFLINE(R.drawable.critter_offline),
-        SLEEPY(R.drawable.critter_sleepy), HAPPY(R.drawable.critter_happy)
-    }
-
-    fun critter(ctx: Context, mood: Critter, sizeDp: Int = 120) = ImageView(ctx).apply {
-        setImageResource(mood.res); contentDescription = "Tankobon's critter"
-        layoutParams = LinearLayout.LayoutParams(dp(ctx, sizeDp), dp(ctx, sizeDp)).apply { gravity = Gravity.CENTER_HORIZONTAL }
+    /** It moves, unless animations are turned off in Android's settings: then it stands still. */
+    fun critter(ctx: Context, mood: CritterArt, sizeDp: Int = 120) = ImageView(ctx).apply {
+        val art = ImageDecoder.decodeDrawable(ImageDecoder.createSource(ctx.resources, mood.res))
+        setImageDrawable(art); contentDescription = "Tankobon's critter"
+        if (ValueAnimator.areAnimatorsEnabled()) (art as? AnimatedImageDrawable)?.start()
+        // One scale for every state, so it doesn't grow or shrink between screens.
+        fun size(px: Int) = dp(ctx, sizeDp) * px / CritterArt.entries.maxOf { it.height }
+        layoutParams = LinearLayout.LayoutParams(size(mood.width), size(mood.height)).apply { gravity = Gravity.CENTER_HORIZONTAL }
     }
 
     /** An empty, waiting or error screen: the critter, a heading, a line, and the action that fixes it. */
-    fun state(ctx: Context, mood: Critter, title: String, message: String, action: View? = null, sizeDp: Int = 120) =
+    fun state(ctx: Context, mood: CritterArt, title: String, message: String, action: View? = null, sizeDp: Int = 120) =
         LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
             background = shape(ctx, m.surface, m.line, 26f, 1.5f)
